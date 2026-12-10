@@ -296,6 +296,10 @@ var REGION_LABEL={global:'🌐 글로벌',tw:'🇹🇼 대만',jp:'🇯🇵 일�
 // 배포 준비할 때마다 맨 위에 새 버전을 추가한다(최신이 위) — 버전이 바뀌면
 // 로그인 직후 자동으로 패치노트 팝업이 한 번 뜬다.
 var PATCH_NOTES=[
+  {version:'2026.12.10', date:'2026-12-10', items:[
+    '상세지표 > "다이아" 탭 추가 — 유료 다이아와 무료 다이아의 획득량, 소모량, 획득 계정 수, 소모 계정 수를 일별, 주별, 월별로 보고 권역(전체, 북미/유럽, 아시아)을 선택할 수 있습니다. 직전 기간 대비 증감과 유료 구매(획득) 누적 추이, 표를 함께 보여 줍니다. 권역은 계정 국가가 아닌 서버군 기준이며(Asgard=북미/유럽, Alfheim과 Vanaheim=아시아), 데이터는 매일 오전에 갱신됩니다. 소급 데이터는 2026-09-01부터입니다',
+    '월간 보고 > 월이 바뀌어 시트에 전월 값이 아직 없을 때, 글로벌 로우데이터로 전월 DAU, NRU, 복귀, 매출, 월 PU, PUR, ARPPU를 자동 계산해 보여 줍니다. 계산된 값에는 "계산" 표시와 안내 문구가 붙습니다(MAU는 시트 입력 전까지 비어 있음)'
+  ]},
   {version:'2026.11.09', date:'2026-11-09', items:[
     '전권역 매출 추이(권역 카드) > 연간 "누적매출" 수정 — 시트의 연간누적매출 셀이 "확정" 처리된 달과 당월 누적만 더하는 수식이라 한국·대만·일본은 6~10월이 빠져 크게 낮게 표시되던 것을(예: 한국 374.3억) 월별 매출 추이(로우데이터 합계)와 같은 소스로 계산하도록 변경하고, 비율도 연간 계획 대비로 다시 계산(글로벌 비율 88.0%는 시트 기준이 달라 80.9%로 바로잡힘). 칸에 마우스를 올리면 시트 셀 값이 보입니다',
     'WAU가 시트에 비어 있는 주(전 권역 0)는 "0 / -100%" 대신 "-"로 표시 (핵심현황 카드·권역 카드)'
@@ -1540,9 +1544,10 @@ function buildPrevMonthReport_(){
     var v=vals[c.k], blank=(v==='');
     if(blank) blanks++;
     // 계산값(PUR)은 시트에 비교 기준이 없어 전월 대비를 붙이지 않는다
+    var allCalc=!!mr.calc&&!blank;   // 시트에 이 월 행이 없어 서버가 로우데이터로 만든 행
     var isCalc=(c.k==='pur'&&vals.purCalc)||(c.k==='pu'&&vals.puCalc);
-    var p=(blank||isCalc)?null:parseChange(ch[c.k]);
-    var calcTag=isCalc?'<span class="text-[9px] text-amber-600 font-semibold ml-0.5" title="'+(c.k==='pu'?'시트에 값이 없어 글로벌로우 탭의 월누적PU(월말 값)로 채운 값입니다':'시트에 값이 없어 일별 로우데이터로 계산한 값입니다')+'">계산</span>':'';
+    var p=(blank||(isCalc&&!allCalc))?null:parseChange(ch[c.k]);
+    var calcTag=(isCalc||allCalc)?'<span class="text-[9px] text-amber-600 font-semibold ml-0.5" title="'+(allCalc?'시트 월별 표에 이 월이 아직 없어 일별 로우데이터(글로벌로우)로 계산한 값입니다':c.k==='pu'?'시트에 값이 없어 글로벌로우 탭의 월누적PU(월말 값)로 채운 값입니다':'시트에 값이 없어 일별 로우데이터로 계산한 값입니다')+'">계산</span>':'';
     return{
       val:'<td class="p-2 text-center font-bold text-gray-800 whitespace-nowrap">'+(blank?'<span class="text-gray-300">-</span>':c.k==='pur'?esc(v)+calcTag:v.toLocaleString('ko-KR')+calcTag)+'</td>',
       chg:'<td class="p-1.5 text-center text-[11px] font-bold whitespace-nowrap">'+((!p||p.dir==='neutral')?'<span class="text-gray-300">-</span>':'<span class="'+changeTextClass_(p.text)+'">'+p.text+'</span>')+'</td>'
@@ -1550,7 +1555,8 @@ function buildPrevMonthReport_(){
   });
   var th='p-2 text-center font-bold border-b border-r';
   var note='';
-  if(!isPrev) note+='<div class="text-[10px] text-amber-600 font-bold mt-1.5">※ 시트에 입력된 가장 최근 월이 '+y+'년 '+mo+'월입니다(전월이 아직 입력되지 않았을 수 있습니다)</div>';
+  if(mr.calc) note+='<div class="text-[10px] text-amber-600 font-bold mt-1.5">※ 시트 월별 표에 '+y+'년 '+mo+'월이 아직 입력되지 않아 일별 로우데이터로 자동 계산했습니다. MAU는 일별 데이터로 계산할 수 없어 "-"이며, 시트에 입력되면 시트 값으로 바뀝니다. 전월 대비도 로우데이터끼리 비교한 값입니다.</div>';
+  if(!isPrev&&!mr.calc) note+='<div class="text-[10px] text-amber-600 font-bold mt-1.5">※ 시트에 입력된 가장 최근 월이 '+y+'년 '+mo+'월입니다(전월이 아직 입력되지 않았을 수 있습니다)</div>';
   if(vals.purCalc) note+='<div class="text-[10px] text-gray-400 mt-1.5">※ PUR(일평균)은 시트에 값이 없어 일별 로우데이터로 계산했습니다(일평균 PU ÷ 일평균 DAU) — 시트에 값이 입력되면 시트 값으로 바뀝니다</div>';
   if(vals.puCalc) note+='<div class="text-[10px] text-gray-400 mt-1.5">※ 월PU는 시트에 값이 없어 글로벌로우 탭의 월누적PU(월말 값)로 채웠습니다 — 시트에 값이 입력되면 시트 값으로 바뀝니다</div>';
   if(blanks) note+='<div class="text-[10px] text-gray-400 mt-1.5">※ "-"는 시트(글로벌 탭 월별 표)에 아직 값이 없는 항목입니다 — 입력되면 자동으로 채워집니다</div>';
@@ -2984,8 +2990,8 @@ function renderKpiPage(){
 var UD_TABS=[{key:'pu',icon:'ti-coin',clr:'violet'},{key:'power',icon:'ti-swords',clr:'red'},{key:'level',icon:'ti-chart-bar',clr:'blue'},
   {key:'chapter',icon:'ti-bookmark',clr:'emerald'},{key:'segment',icon:'ti-users-group',clr:'orange'},
   {key:'whale',icon:'ti-alert-triangle',clr:'rose'},
-  {key:'os',icon:'ti-device-mobile',clr:'sky'},{key:'country',icon:'ti-world',clr:'teal'}];
-var UD_METRIC_HEX={pu:'#7c3aed',power:'#dc2626',level:'#2563eb',chapter:'#059669',segment:'#ea580c',whale:'#e11d48',os:'#0ea5e9',country:'#14b8a6'};
+  {key:'os',icon:'ti-device-mobile',clr:'sky'},{key:'country',icon:'ti-world',clr:'teal'},{key:'dia',icon:'ti-diamond',clr:'cyan'}];
+var UD_METRIC_HEX={pu:'#7c3aed',power:'#dc2626',level:'#2563eb',chapter:'#059669',segment:'#ea580c',whale:'#e11d48',os:'#0ea5e9',country:'#14b8a6',dia:'#06b6d4'};
 
 // CP&PAY 라벨 정리:
 //  · "둘다_*"는 무엇의 교집합인지 알기 어려워 조건을 풀어쓴다
@@ -3066,11 +3072,11 @@ function renderUserDist(){
   }
   // 'whale'(상위고래유저경보)는 분포 차트가 아니라 계정 단위 경보 목록이라 sets에 없다 —
   // 항상 선택 가능한 탭으로 취급하고, 아래에서 완전히 별도 화면으로 그린다.
-  var UD_STANDALONE_={whale:1,os:1,country:1};
+  var UD_STANDALONE_={whale:1,os:1,country:1,dia:1};
   window._udMetric=window._udMetric&&(UD_STANDALONE_[window._udMetric]||d.sets[window._udMetric])?window._udMetric:(UD_TABS.filter(function(o){return UD_STANDALONE_[o.key]||d.sets[o.key];})[0]||{}).key;
 
   var tabs=UD_TABS.filter(function(o){return UD_STANDALONE_[o.key]||d.sets[o.key];}).map(function(o){
-    var label=o.key==='whale'?'상위고래유저경보':o.key==='os'?'OS별':o.key==='country'?'국가별 TOP10':d.sets[o.key].label;
+    var label=o.key==='whale'?'상위고래유저경보':o.key==='os'?'OS별':o.key==='country'?'국가별 TOP10':o.key==='dia'?'다이아':d.sets[o.key].label;
     var active=window._udMetric===o.key;
     return'<button class="btn btn-sm'+(active?' btn-primary':'')+'" onclick="udSetMetric(\''+o.key+'\')"><i class="ti '+o.icon+'"></i> '+esc(label)+'</button>';
   }).join('');
@@ -3081,6 +3087,13 @@ function renderUserDist(){
     +'<button class="btn btn-sm" onclick="udRefresh()" title="새로고침"><i class="ti ti-refresh"></i></button></span></div>'
       +'<div class="card"><div class="flex gap-1.5 flex-wrap mb-3">'+tabs+'</div><div id="whale-wrap"></div></div>';
     renderWhaleAlert();
+    return;
+  }
+  if(window._udMetric==='dia'){
+    c.innerHTML='<div class="card-header" style="padding:0;margin-bottom:12px"><span class="card-title"><i class="ti ti-users-group text-indigo-500"></i> 상세지표</span>'
+      +'<span class="flex items-center gap-1.5"><button class="btn btn-sm" onclick="diaRefresh()" title="새로고침"><i class="ti ti-refresh"></i></button></span></div>'
+      +'<div class="card"><div class="flex gap-1.5 flex-wrap mb-3">'+tabs+'</div><div id="dia-wrap"></div></div>';
+    renderDia();
     return;
   }
   if(window._udMetric==='os'||window._udMetric==='country'){
@@ -3178,7 +3191,7 @@ function udFetch(){
       if(currentPage==='dashboard') renderUserDistSummary();
     });
 }
-function udRefresh(){ try{localStorage.removeItem('ud_cache');}catch(e){} window._userDistCache=null; window._whaleCache=null; window._ocCache=null; try{localStorage.removeItem('oc_cache');}catch(e){} renderUserDist(); }
+function udRefresh(){ try{localStorage.removeItem('ud_cache');}catch(e){} window._userDistCache=null; window._whaleCache=null; window._ocCache=null; try{localStorage.removeItem('oc_cache');}catch(e){} window._diaCache=null; try{localStorage.removeItem('dia_cache');}catch(e){} renderUserDist(); }
 
 // ── 상위 고래 유저 경보 — 분포 차트가 아니라 계정 단위 경보 목록이라 별도 화면으로 그린다 ──
 function whaleFetch(){
@@ -3206,6 +3219,187 @@ function whaleFetch(){
 }
 function whaleRefresh(){ try{localStorage.removeItem('whale_cache');}catch(e){} window._whaleCache=null; renderWhaleAlert(); }
 function whaleSetRegion(r){ window._whaleRegion=r; renderWhaleAlert(); }
+
+// ── 다이아 (상세지표 탭) — 미러 시트 '다이아' 탭을 백엔드(?action=dia)가 일별로 내려주고, 여기서 일·주·월로 접어 그린다 ──
+// 로그 출처: 게임 재화 로그(BuyCash=유료, FreeCash=무료). 획득량=받은 다이아, 소모량=쓴 다이아. 권역은 서버군 기준(Asgard=북미/유럽, Alfheim·Vanaheim=아시아)이며 계정 국가와는 다르다.
+var DIA_REGION_OPTS=[{v:'ALL',l:'전체'},{v:'NA',l:'북미/유럽'},{v:'ASIA',l:'아시아'}];
+var DIA_PAID='#7c3aed', DIA_FREE='#0ea5e9';
+function diaIsPage_(){ return currentPage==='user-dist'&&window._udMetric==='dia'; }
+function diaFetch(){
+  if(window._diaFetching)return;
+  var cacheKey='dia_cache',ttlMs=30*60*1000;
+  try{
+    var cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+    if(cached&&cached.ts&&(Date.now()-cached.ts)<ttlMs){ window._diaCache=cached.data; if(diaIsPage_()) renderDia(); return; }
+  }catch(e){}
+  window._diaFetching=true;
+  fetchWithRetry_(KPI_API_URL+'?action=dia',1,2,
+    function(tryNo,maxTry){ window._diaAttempt=[tryNo,maxTry]; if(diaIsPage_()) renderDia(); },
+    function(d,err){
+      window._diaFetching=false; window._diaAttempt=null;
+      if(d){
+        window._diaCache=d;
+        if(d.ok&&!(d.problems&&d.problems.length)){ try{localStorage.setItem(cacheKey,JSON.stringify({ts:Date.now(),data:d}));}catch(e){} }
+      } else { window._diaCache={ok:false,error:err.message}; }
+      if(diaIsPage_()) renderDia();
+    });
+}
+function diaRefresh(){ try{localStorage.removeItem('dia_cache');}catch(e){} window._diaCache=null; renderDia(); }
+function diaSetPeriod(p){ window._diaPeriod=p; renderDia(); }
+function diaSetRegion(r){ window._diaRegion=r; renderDia(); }
+function diaFmt_(v){
+  v=Math.round(v||0); var a=Math.abs(v);
+  if(a>=1e6) return Math.round(v/1e4).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')+'만';
+  if(a>=1e4) return (v/1e4).toFixed(1)+'만';
+  return v.toLocaleString('ko-KR');
+}
+function diaMd_(ymd){ var p=String(ymd||'').split('-'); return p.length===3?(+p[1])+'/'+(+p[2]):String(ymd||''); }
+// 일별 배열 → 기간별 합계. 일: 최근 30일 / 주: 최신 날짜에서 7일씩 거슬러 최근 12개 / 월: 달력 월(진행 중인 달은 partial). 계정 수는 일별 중복 제거 값이라 일평균으로 둔다.
+function diaPeriods_(dia,region,period){
+  var rg=dia.data&&dia.data[region]; if(!rg) return [];
+  var n=dia.days.length;
+  function mk(label,idxs,partial){
+    var o={label:label,from:dia.days[idxs[0]],to:dia.days[idxs[idxs.length-1]],days:idxs.length,partial:!!partial,pg:0,pu:0,fg:0,fu:0,pgc:0,puc:0,fgc:0,fuc:0};
+    idxs.forEach(function(i){
+      o.pg+=rg.PAID.ga[i]||0; o.pu+=rg.PAID.ua[i]||0; o.fg+=rg.FREE.ga[i]||0; o.fu+=rg.FREE.ua[i]||0;
+      o.pgc+=rg.PAID.gc[i]||0; o.puc+=rg.PAID.uc[i]||0; o.fgc+=rg.FREE.gc[i]||0; o.fuc+=rg.FREE.uc[i]||0;
+    });
+    var k=idxs.length||1; o.pgc/=k; o.puc/=k; o.fgc/=k; o.fuc/=k;
+    return o;
+  }
+  var out=[],i,e;
+  if(period==='day'){
+    for(i=Math.max(0,n-30);i<n;i++) out.push(mk(diaMd_(dia.days[i]),[i],false));
+  } else if(period==='week'){
+    for(e=n;e-7>=0&&out.length<12;e-=7){ var ix=[]; for(i=e-7;i<e;i++) ix.push(i); out.unshift(mk(diaMd_(dia.days[e-7])+'~'+diaMd_(dia.days[e-1]),ix,false)); }
+    if(!out.length){ var all=[]; for(i=0;i<n;i++) all.push(i); out.push(mk(diaMd_(dia.days[0])+'~'+diaMd_(dia.days[n-1]),all,true)); }
+  } else {
+    var by={},order=[];
+    dia.days.forEach(function(d,i2){ var ym=d.slice(0,7); if(!by[ym]){ by[ym]=[]; order.push(ym); } by[ym].push(i2); });
+    order.forEach(function(ym){
+      var p=ym.split('-'), dim=new Date(+p[0],+p[1],0).getDate();
+      out.push(mk((+p[1])+'월',by[ym],by[ym].length<dim));
+    });
+    out=out.slice(-12);
+  }
+  return out;
+}
+function diaBars_(title,labels,a,b,ca,cb,na,nb){
+  var n=labels.length; if(!n) return'';
+  var hi=Math.max.apply(null,a.concat(b))*1.1||1;
+  var W=Math.max(320,n*26),H=112,B=16,pad=4,gw=(W-pad*2)/n,bw=Math.max(3,gw*0.38),every=Math.ceil(n/8),s='';
+  for(var i=0;i<n;i++){
+    var x=pad+gw*i+gw*0.1, ha=(H-B-6)*a[i]/hi, hb=(H-B-6)*b[i]/hi;
+    s+='<rect x="'+x.toFixed(1)+'" y="'+(H-B-ha).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+ha.toFixed(1)+'" fill="'+ca+'" rx="1"><title>'+esc(labels[i])+' '+esc(na)+' '+diaFmt_(a[i])+'</title></rect>'
+      +'<rect x="'+(x+bw+1).toFixed(1)+'" y="'+(H-B-hb).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hb.toFixed(1)+'" fill="'+cb+'" opacity="0.55" rx="1"><title>'+esc(labels[i])+' '+esc(nb)+' '+diaFmt_(b[i])+'</title></rect>';
+    if(i%every===0||i===n-1) s+='<text x="'+(x+bw).toFixed(1)+'" y="'+(H-3)+'" font-size="8" text-anchor="middle" fill="#9ca3af">'+esc(labels[i])+'</text>';
+  }
+  return'<div class="border rounded-xl p-3"><div class="text-xs font-bold text-gray-700 mb-2">'+esc(title)+'</div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block"><line x1="0" y1="'+(H-B)+'" x2="'+W+'" y2="'+(H-B)+'" stroke="#e5e7eb" stroke-width="1"/>'+s+'</svg>'
+    +'<div class="flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-1.5 text-[10px] text-gray-500">'
+    +'<span class="inline-flex items-center gap-1"><span style="display:inline-block;width:8px;height:8px;background:'+ca+'"></span>'+esc(na)+' <b class="text-gray-700">'+diaFmt_(a[n-1])+'</b></span>'
+    +'<span class="inline-flex items-center gap-1"><span style="display:inline-block;width:8px;height:8px;background:'+cb+';opacity:.55"></span>'+esc(nb)+' <b class="text-gray-700">'+diaFmt_(b[n-1])+'</b></span></div></div>';
+}
+function diaCumLine_(title,vals,days,color){
+  var n=vals.length; if(n<2) return'';
+  var hi=Math.max.apply(null,vals)*1.05||1, W=320,H=112,B=16,pad=4;
+  function X(i){return pad+(W-2*pad)*i/(n-1);}
+  function Y(v){return H-B-(H-B-8)*v/hi;}
+  var d=vals.map(function(v,i){return(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1);}).join('');
+  return'<div class="border rounded-xl p-3"><div class="text-xs font-bold text-gray-700 mb-2">'+esc(title)+'</div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block"><line x1="0" y1="'+(H-B)+'" x2="'+W+'" y2="'+(H-B)+'" stroke="#e5e7eb" stroke-width="1"/>'
+    +'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'<text x="'+pad+'" y="'+(H-3)+'" font-size="8" fill="#9ca3af">'+esc(diaMd_(days[0]))+'</text>'
+    +'<text x="'+(W-pad)+'" y="'+(H-3)+'" font-size="8" text-anchor="end" fill="#9ca3af">'+esc(diaMd_(days[n-1]))+'</text></svg>'
+    +'<div class="mt-1.5 text-[10px] text-gray-500">누적 <b class="text-gray-700">'+diaFmt_(vals[n-1])+'</b> 다이아 ('+esc(diaMd_(days[0]))+'부터 합계)</div></div>';
+}
+function renderDia(){
+  var wrap=document.getElementById('dia-wrap');
+  if(!wrap) return;
+  if(!window._diaCache){
+    var at=window._diaAttempt?' (재시도 '+window._diaAttempt[0]+'/'+window._diaAttempt[1]+')':'';
+    wrap.innerHTML='<p class="text-xs text-gray-400 text-center py-10"><i class="ti ti-loader-2 animate-spin"></i> 다이아 데이터 불러오는 중'+at+'...</p>';
+    diaFetch(); return;
+  }
+  var d=window._diaCache;
+  if(!d.ok){
+    wrap.innerHTML='<div class="text-center py-10"><i class="ti ti-alert-triangle text-amber-500" style="font-size:28px"></i>'
+      +'<p class="text-xs text-gray-500 mt-2">불러오지 못했습니다'+(d.error?' ('+esc(d.error)+')':'')+'</p>'
+      +'<button class="btn btn-sm btn-primary mt-3" onclick="diaRefresh()"><i class="ti ti-refresh"></i> 다시 시도</button></div>';
+    return;
+  }
+  var dia=d.dia;
+  if(!dia){
+    var pb=(d.problems||[])[0]||{};
+    var why=pb.status==='missing'?'미러 시트에 \'다이아\' 탭이 아직 없습니다.'
+      :pb.status==='empty'?'\'다이아\' 탭에 아직 데이터 행이 없습니다.'
+      :pb.status==='bad_header'?'\'다이아\' 탭에서 필요한 열을 찾지 못했습니다'+(pb.headers?' (현재 헤더: '+esc(pb.headers.join(' | '))+')':'')+'.':'';
+    wrap.innerHTML='<div class="text-center py-10"><i class="ti ti-database-off text-gray-300" style="font-size:30px"></i>'
+      +'<p class="text-sm font-bold text-gray-700 mt-2">다이아 데이터가 아직 쌓이지 않았습니다</p>'
+      +'<p class="text-xs text-gray-500 mt-1">'+why+'</p>'
+      +'<p class="text-[11px] text-gray-400 mt-3 leading-relaxed">쿼리 결과 CSV가 원본 시트로 올라가고, 미러 시트(유저분포_미러_포탈용)의 <b>\'다이아\'</b> 탭에 복사되면 표시됩니다.<br>필요한 열: <b>base_ymd(일자), region(권역), dia_tp(PAID/FREE), get_amt(획득량), use_amt(소모량), get_acnt, use_acnt</b></p>'
+      +'<button class="btn btn-sm mt-3" onclick="diaRefresh()"><i class="ti ti-refresh"></i> 다시 확인</button></div>';
+    return;
+  }
+  var per=window._diaPeriod||'week';
+  var region=window._diaRegion&&dia.data[window._diaRegion]?window._diaRegion:(dia.data.ALL?'ALL':dia.regions[0]);
+  var rows=diaPeriods_(dia,region,per);
+  if(!rows.length){ wrap.innerHTML='<p class="text-xs text-gray-400 text-center py-10">표시할 데이터가 없습니다.</p>'; return; }
+  function segBtns(group,opts,cur){
+    return'<div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">'+opts.map(function(o){
+      var a=cur===o.v;
+      return'<button class="btn btn-sm" style="border:none;'+(a?'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700':'background:transparent;color:#9ca3af')+'" onclick="'+group+'(\''+o.v+'\')">'+o.l+'</button>';
+    }).join('')+'</div>';
+  }
+  var regOpts=DIA_REGION_OPTS.filter(function(o){return dia.data[o.v];});
+  var perName={day:'일별(최근 30일)',week:'주간(7일 단위)',month:'월간'}[per];
+  var controls='<div class="flex items-center justify-between flex-wrap gap-2 mb-3">'
+    +'<div class="text-[11px] text-gray-500">기준일 <b class="text-gray-700">'+esc(dia.latest)+'</b> ('+esc(dia.firstDate)+'부터 '+dia.dateCount+'일) — '+perName+'</div>'
+    +'<div class="flex items-center gap-2 flex-wrap">'+(regOpts.length>1?segBtns('diaSetRegion',regOpts,region):'')
+    +segBtns('diaSetPeriod',[{v:'day',l:'일'},{v:'week',l:'주'},{v:'month',l:'월'}],per)+'</div></div>';
+
+  // 요약 카드: 가장 최근에 끝난 기간 vs 그 직전 기간 (진행 중인 달·부족한 기간은 비교에서 제외)
+  var ci=rows.length-1; if(rows[ci].partial&&ci>0) ci--;
+  var cur=rows[ci], prev=ci>0?rows[ci-1]:null;
+  var notes='';
+  if(rows[rows.length-1].partial&&rows.length>1) notes+='<div class="text-[10px] text-amber-600 font-bold mb-1">※ 마지막 '+(per==='month'?'달':'기간')+'('+esc(rows[rows.length-1].label)+')은 아직 진행 중이라 카드 비교에서 제외했습니다(차트·표에는 포함)</div>';
+  function card(name,color,val,pv,sub){
+    return'<div class="border rounded-xl p-3"><div class="text-[10px] text-gray-500 mb-1"><span style="display:inline-block;width:8px;height:8px;background:'+color+';border-radius:2px"></span> '+name+'</div>'
+      +'<div class="flex items-baseline gap-2"><span class="text-lg font-bold text-gray-900">'+diaFmt_(val)+'</span>'+(prev?ocChip_(val,pv):'')+'</div>'
+      +'<div class="text-[10px] text-gray-400 mt-0.5">'+sub+'</div></div>';
+  }
+  function acnt(v){ return dia.hasAcnt?'계정 일평균 '+Math.round(v).toLocaleString('ko-KR')+'명':''; }
+  var cards='<div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-1">'
+    +card('유료 구매(획득)',DIA_PAID,cur.pg,prev&&prev.pg,acnt(cur.pgc))
+    +card('유료 소모',DIA_PAID,cur.pu,prev&&prev.pu,acnt(cur.puc))
+    +card('무료 획득',DIA_FREE,cur.fg,prev&&prev.fg,acnt(cur.fgc))
+    +card('무료 소모',DIA_FREE,cur.fu,prev&&prev.fu,acnt(cur.fuc))+'</div>'
+    +'<div class="text-[10px] text-gray-400 mb-3">'+esc(cur.label)+' ('+esc(cur.from)+' ~ '+esc(cur.to)+', '+cur.days+'일)'+(prev?' vs 직전 '+esc(prev.label):'')+'</div>';
+
+  var labels=rows.map(function(r){return r.label+(r.partial?'*':'');});
+  var rg=dia.data[region];
+  var cum=[],run=0; rg.PAID.ga.forEach(function(v){ run+=v||0; cum.push(run); });
+  var charts='<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">'
+    +diaBars_('유료 다이아 (구매 vs 소모)',labels,rows.map(function(r){return r.pg;}),rows.map(function(r){return r.pu;}),DIA_PAID,DIA_PAID,'구매(획득)','소모')
+    +diaBars_('무료 다이아 (획득 vs 소모)',labels,rows.map(function(r){return r.fg;}),rows.map(function(r){return r.fu;}),DIA_FREE,DIA_FREE,'획득','소모')
+    +diaCumLine_('누적 유료 구매 총량',cum,dia.days,DIA_PAID)+'</div>';
+
+  var th='class="p-1.5 text-right font-semibold text-gray-500 whitespace-nowrap"';
+  var tbl='<div class="text-[11px] font-bold text-gray-700 mb-1">기간별 원본 <span class="font-normal text-gray-400">(최신이 위, 계정 수는 일평균'+(per==='day'?'이 아닌 그날 값':'')+')</span></div>'
+    +'<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b"><th class="p-1.5 text-left font-semibold text-gray-500">기간</th>'
+    +'<th '+th+'>유료 구매</th><th '+th+'>유료 소모</th><th '+th+'>무료 획득</th><th '+th+'>무료 소모</th>'+(dia.hasAcnt?'<th '+th+'>유료 구매 계정</th><th '+th+'>유료 소모 계정</th>':'')+'</tr></thead><tbody>'
+    +rows.slice().reverse().map(function(r){
+      var td='class="p-1.5 text-right whitespace-nowrap"';
+      return'<tr class="border-b border-gray-50"><td class="p-1.5 whitespace-nowrap font-semibold text-gray-700">'+esc(r.label)+(r.partial?' <span class="text-[9px] text-amber-600">진행 중</span>':'')+'</td>'
+        +'<td '+td+'>'+r.pg.toLocaleString('ko-KR')+'</td><td '+td+'>'+r.pu.toLocaleString('ko-KR')+'</td><td '+td+'>'+r.fg.toLocaleString('ko-KR')+'</td><td '+td+'>'+r.fu.toLocaleString('ko-KR')+'</td>'
+        +(dia.hasAcnt?'<td '+td+'>'+Math.round(r.pgc).toLocaleString('ko-KR')+'</td><td '+td+'>'+Math.round(r.puc).toLocaleString('ko-KR')+'</td>':'')+'</tr>';
+    }).join('')+'</tbody></table></div>';
+
+  var foot='<div class="text-[10px] text-gray-400 mt-3 leading-relaxed">※ 유료=BuyCash, 무료=FreeCash 로그 합계입니다. 권역은 <b>서버군 기준</b>(Asgard=북미/유럽, Alfheim·Vanaheim=아시아)이며 계정 국가와 다릅니다.'
+    +(dia.hasAcnt?' 계정 수는 하루 단위 중복 제거 값이라 권역끼리·기간끼리 더하지 않고, 주·월은 일평균으로 표시합니다.':'')
+    +(dia.data.ETC?' 서버군을 알 수 없는 소량(ETC)은 \'전체\'에만 합산됩니다.':'')+(dia.regions.indexOf('ETC')>=0&&region!=='ALL'?' 현재 선택한 권역에는 ETC가 포함되지 않습니다.':'')+'</div>';
+  wrap.innerHTML=controls+notes+cards+charts+tbl+foot;
+}
 
 // ── OS별 · 국가별 (유저 분포 탭) — 통합 시트의 'OS로우'/'국가로우' 탭을 백엔드(os_country)가 집계해 준다 ──
 var OC_COLORS={'Android':'#16a34a','iOS':'#475569','Windows':'#2563eb','웹상점(gameweb)':'#d97706'};
