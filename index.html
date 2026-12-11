@@ -296,6 +296,13 @@ var REGION_LABEL={global:'🌐 글로벌',tw:'🇹🇼 대만',jp:'🇯🇵 일�
 // 배포 준비할 때마다 맨 위에 새 버전을 추가한다(최신이 위) — 버전이 바뀌면
 // 로그인 직후 자동으로 패치노트 팝업이 한 번 뜬다.
 var PATCH_NOTES=[
+  {version:'2026.12.11', date:'2026-12-11', items:[
+    '상세지표 > "거래소" 탭 추가 — 거래소 전체 거래금액, 거래수량, 거래된 아이템 종류를 일별, 주별, 월별로 보고 직전 기간과 비교합니다. 거래금액 상위 20개 품목은 시세(일 중앙단가의 기간 중앙값)를 지수(첫 시세=100)로 겹쳐 비교하거나 품목 하나의 시세와 거래수량으로 볼 수 있고, 품목별 비교 표를 제공합니다. 거래금액의 단위와 거래수량의 정의는 정의서가 없어 확정하지 못했으며(다이아 단위로 추정), 최신일이 덜 적재된 경우에는 자동으로 계산에서 뺍니다. 소급 데이터는 2026-09-01부터입니다',
+    '상세지표 > 다이아 탭 아래 "블랙다이아 시세"는 시세 시트가 공유되기 전까지 화면에 나타나지 않습니다'
+  ]},
+  {version:'2026.12.10.3', date:'2026-12-10', items:[
+    '상세지표 > 다이아 탭 아래에 "블랙다이아 시세" 추가 — 해외 RMT 사이트(G2G, Z2U) 크롤링 평균을 전체, 북미/유럽, 아시아로 나눠 1K당 원화와 달러 시세, 인게임 상점가 대비(%)로 보여 주고, 최근 7일 전 대비 증감, 30일/90일/전체 추이 차트, 최근 14일 표를 제공합니다. 달러 시세가 7일 이상 같은 값이면 크롤링 정체 경고를 표시합니다'
+  ]},
   {version:'2026.12.10.2', date:'2026-12-10', items:[
     '상세지표 > "다이아" 탭 추가 — 유료 다이아와 무료 다이아의 획득량, 소모량, 획득 계정 수, 소모 계정 수를 일별, 주별, 월별로 보고 권역(전체, 북미/유럽, 아시아)을 선택할 수 있습니다. 직전 기간 대비 증감, 유료/무료 비중과 순증감(획득-소모), 기간별 표를 함께 보여 줍니다. 무료 다이아는 거래소에서 유저끼리 오가는 금액(판매 대금과 구매 지출)이 커서, 기본은 "거래소 순환 제외"로 보여 주고 "거래소 포함"으로 바꿀 수 있습니다(수수료는 실제 소모라 포함). 보유량은 아직 제공하지 않습니다. 권역은 계정 국가가 아닌 서버군 기준이며(Asgard=북미/유럽, Alfheim과 Vanaheim=아시아), 데이터는 매일 오전에 갱신됩니다. 소급 데이터는 2026-09-01부터입니다',
     '월간 보고 > 월이 바뀌어 시트에 전월 값이 아직 없을 때, 글로벌 로우데이터로 전월 DAU, NRU, 복귀, 매출, 월 PU, PUR, ARPPU를 자동 계산해 보여 줍니다. 계산된 값에는 "계산" 표시와 안내 문구가 붙습니다(MAU는 시트 입력 전까지 비어 있음)'
@@ -2990,8 +2997,8 @@ function renderKpiPage(){
 var UD_TABS=[{key:'pu',icon:'ti-coin',clr:'violet'},{key:'power',icon:'ti-swords',clr:'red'},{key:'level',icon:'ti-chart-bar',clr:'blue'},
   {key:'chapter',icon:'ti-bookmark',clr:'emerald'},{key:'segment',icon:'ti-users-group',clr:'orange'},
   {key:'whale',icon:'ti-alert-triangle',clr:'rose'},
-  {key:'os',icon:'ti-device-mobile',clr:'sky'},{key:'country',icon:'ti-world',clr:'teal'},{key:'dia',icon:'ti-diamond',clr:'cyan'}];
-var UD_METRIC_HEX={pu:'#7c3aed',power:'#dc2626',level:'#2563eb',chapter:'#059669',segment:'#ea580c',whale:'#e11d48',os:'#0ea5e9',country:'#14b8a6',dia:'#06b6d4'};
+  {key:'os',icon:'ti-device-mobile',clr:'sky'},{key:'country',icon:'ti-world',clr:'teal'},{key:'dia',icon:'ti-diamond',clr:'cyan'},{key:'exch',icon:'ti-arrows-exchange',clr:'amber'}];
+var UD_METRIC_HEX={pu:'#7c3aed',power:'#dc2626',level:'#2563eb',chapter:'#059669',segment:'#ea580c',whale:'#e11d48',os:'#0ea5e9',country:'#14b8a6',dia:'#06b6d4',exch:'#f59e0b'};
 
 // CP&PAY 라벨 정리:
 //  · "둘다_*"는 무엇의 교집합인지 알기 어려워 조건을 풀어쓴다
@@ -3072,11 +3079,11 @@ function renderUserDist(){
   }
   // 'whale'(상위고래유저경보)는 분포 차트가 아니라 계정 단위 경보 목록이라 sets에 없다 —
   // 항상 선택 가능한 탭으로 취급하고, 아래에서 완전히 별도 화면으로 그린다.
-  var UD_STANDALONE_={whale:1,os:1,country:1,dia:1};
+  var UD_STANDALONE_={whale:1,os:1,country:1,dia:1,exch:1};
   window._udMetric=window._udMetric&&(UD_STANDALONE_[window._udMetric]||d.sets[window._udMetric])?window._udMetric:(UD_TABS.filter(function(o){return UD_STANDALONE_[o.key]||d.sets[o.key];})[0]||{}).key;
 
   var tabs=UD_TABS.filter(function(o){return UD_STANDALONE_[o.key]||d.sets[o.key];}).map(function(o){
-    var label=o.key==='whale'?'상위고래유저경보':o.key==='os'?'OS별':o.key==='country'?'국가별 TOP10':o.key==='dia'?'다이아':d.sets[o.key].label;
+    var label=o.key==='whale'?'상위고래유저경보':o.key==='os'?'OS별':o.key==='country'?'국가별 TOP10':o.key==='dia'?'다이아':o.key==='exch'?'거래소':d.sets[o.key].label;
     var active=window._udMetric===o.key;
     return'<button class="btn btn-sm'+(active?' btn-primary':'')+'" onclick="udSetMetric(\''+o.key+'\')"><i class="ti '+o.icon+'"></i> '+esc(label)+'</button>';
   }).join('');
@@ -3094,6 +3101,13 @@ function renderUserDist(){
       +'<span class="flex items-center gap-1.5"><button class="btn btn-sm" onclick="diaRefresh()" title="새로고침"><i class="ti ti-refresh"></i></button></span></div>'
       +'<div class="card"><div class="flex gap-1.5 flex-wrap mb-3">'+tabs+'</div><div id="dia-wrap"></div></div>';
     renderDia();
+    return;
+  }
+  if(window._udMetric==='exch'){
+    c.innerHTML='<div class="card-header" style="padding:0;margin-bottom:12px"><span class="card-title"><i class="ti ti-users-group text-indigo-500"></i> 상세지표</span>'
+      +'<span class="flex items-center gap-1.5"><button class="btn btn-sm" onclick="exRefresh()" title="새로고침"><i class="ti ti-refresh"></i></button></span></div>'
+      +'<div class="card"><div class="flex gap-1.5 flex-wrap mb-3">'+tabs+'</div><div id="ex-wrap"></div></div>';
+    renderExchange();
     return;
   }
   if(window._udMetric==='os'||window._udMetric==='country'){
@@ -3191,7 +3205,7 @@ function udFetch(){
       if(currentPage==='dashboard') renderUserDistSummary();
     });
 }
-function udRefresh(){ try{localStorage.removeItem('ud_cache');}catch(e){} window._userDistCache=null; window._whaleCache=null; window._ocCache=null; try{localStorage.removeItem('oc_cache');}catch(e){} window._diaCache=null; try{localStorage.removeItem('dia_cache2');}catch(e){} renderUserDist(); }
+function udRefresh(){ try{localStorage.removeItem('ud_cache');}catch(e){} window._userDistCache=null; window._whaleCache=null; window._ocCache=null; try{localStorage.removeItem('oc_cache');}catch(e){} window._diaCache=null; try{localStorage.removeItem('dia_cache2');localStorage.removeItem('rmt_cache');}catch(e){} window._rmtCache=null; try{localStorage.removeItem('ex_cache1');}catch(e){} window._exCache=null; renderUserDist(); }
 
 // ── 상위 고래 유저 경보 — 분포 차트가 아니라 계정 단위 경보 목록이라 별도 화면으로 그린다 ──
 function whaleFetch(){
@@ -3244,7 +3258,7 @@ function diaFetch(){
       if(diaIsPage_()) renderDia();
     });
 }
-function diaRefresh(){ try{localStorage.removeItem('dia_cache2');}catch(e){} window._diaCache=null; renderDia(); }
+function diaRefresh(){ try{localStorage.removeItem('dia_cache2');localStorage.removeItem('rmt_cache');}catch(e){} window._diaCache=null; window._rmtCache=null; renderDia(); }
 function diaSetPeriod(p){ window._diaPeriod=p; renderDia(); }
 function diaSetRegion(r){ window._diaRegion=r; renderDia(); }
 function diaSetEx(v){ window._diaEx=v; renderDia(); }
@@ -3413,7 +3427,338 @@ function renderDia(){
   var foot='<div class="text-[10px] text-gray-400 mt-3 leading-relaxed">※ 유료=BuyCash, 무료=FreeCash 로그 합계입니다. 권역은 <b>서버군 기준</b>(Asgard=북미/유럽, Alfheim과 Vanaheim=아시아)이며 계정 국가와 다릅니다.'
     +(dia.hasAcnt&&!exMode?' 계정 수는 하루 단위 중복 제거 값이라 권역끼리·기간끼리 더하지 않고, 주·월은 일평균으로 표시합니다.':'')
     +(dia.data.ETC?' 서버군을 알 수 없는 소량(ETC)은 \'전체\'에만 합산됩니다.':'')+(dia.regions.indexOf('ETC')>=0&&region!=='ALL'?' 현재 선택한 권역에는 ETC가 포함되지 않습니다.':'')+'</div>';
-  wrap.innerHTML=controls+notes+cards+charts+tbl+foot;
+  wrap.innerHTML=controls+notes+cards+charts+tbl+foot+rmtSectionHtml_();
+}
+
+// ── 블랙다이아(해외 RMT) 시세 — 시세 시트(G2G, Z2U 크롤링 평균)를 백엔드(?action=rmt)가 내려주고, 다이아 탭 아래에 붙여 그린다 ──
+var RMT_COLORS={all:'#111827',na:'#f59e0b',asia:'#e11d48'};
+var RMT_NAMES={all:'전체',na:'북미/유럽',asia:'아시아'};
+function rmtFetch(){
+  if(window._rmtFetching)return;
+  var cacheKey='rmt_cache',ttlMs=30*60*1000;
+  try{
+    var cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+    if(cached&&cached.ts&&(Date.now()-cached.ts)<ttlMs){ window._rmtCache=cached.data; if(diaIsPage_()) renderDia(); return; }
+  }catch(e){}
+  window._rmtFetching=true;
+  fetchWithRetry_(KPI_API_URL+'?action=rmt',1,2,function(){},
+    function(d,err){
+      window._rmtFetching=false;
+      if(d){
+        window._rmtCache=d;
+        if(d.ok&&!(d.problems&&d.problems.length)){ try{localStorage.setItem(cacheKey,JSON.stringify({ts:Date.now(),data:d}));}catch(e){} }
+      } else { window._rmtCache={ok:false,error:err.message}; }
+      if(diaIsPage_()) renderDia();
+    });
+}
+function rmtSetRange(v){ window._rmtRange=v; renderDia(); }
+function rmtSetMetric(v){ window._rmtMetric=v; renderDia(); }
+function rmtLines_(days,series,fmtY,labelFmt){
+  var n=days.length; if(n<2) return'';
+  var all=[]; series.forEach(function(s){ s.vals.forEach(function(v){ if(v!=null) all.push(v); }); });
+  if(!all.length) return'';
+  var lo=Math.min.apply(null,all), hi=Math.max.apply(null,all), pad=(hi-lo)*0.08||1; lo-=pad; hi+=pad;
+  var W=640,H=170,L=44,R=8,T=8,B=20;
+  function X(i){return L+(W-L-R)*i/(n-1);}
+  function Y(v){return T+(H-T-B)*(1-(v-lo)/(hi-lo));}
+  var g='';
+  for(var t=0;t<=3;t++){ var yv=lo+(hi-lo)*t/3, yy=Y(yv); g+='<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'" stroke="#f3f4f6" stroke-width="1"/><text x="'+(L-4)+'" y="'+(yy+3).toFixed(1)+'" font-size="9" text-anchor="end" fill="#9ca3af">'+esc(fmtY(yv))+'</text>'; }
+  var ticks=5; for(var k=0;k<ticks;k++){ var i=Math.round((n-1)*k/(ticks-1)); g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-5)+'" font-size="9" text-anchor="'+(k===0?'start':k===ticks-1?'end':'middle')+'" fill="#9ca3af">'+esc(labelFmt(days[i]))+'</text>'; }
+  series.forEach(function(s){
+    var d='',pen=false;
+    s.vals.forEach(function(v,i){ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1); pen=true; });
+    g+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.w||1.8)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  var bw=(W-L-R)/n;
+  for(var j=0;j<n;j++){
+    var tip=days[j]+series.map(function(s){ return ' / '+s.name+' '+(s.vals[j]==null?'-':fmtY(s.vals[j])); }).join('');
+    g+='<rect x="'+(X(j)-bw/2).toFixed(1)+'" y="'+T+'" width="'+bw.toFixed(1)+'" height="'+(H-T-B)+'" fill="transparent"><title>'+esc(tip)+'</title></rect>';
+  }
+  return'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+g+'</svg>';
+}
+function rmtSectionHtml_(){
+  var head='<div class="mt-6 mb-2 flex items-center gap-2"><i class="ti ti-currency-dollar" style="color:#e11d48"></i><span class="text-sm font-bold text-gray-800">블랙다이아 시세</span><span class="text-[10px] text-gray-400">해외 RMT 사이트(G2G, Z2U) 크롤링 평균</span></div>';
+  var d=window._rmtCache;
+  if(!d){ rmtFetch(); return head+'<p class="text-xs text-gray-400 py-4"><i class="ti ti-loader-2 animate-spin"></i> 시세 불러오는 중...</p>'; }
+  if(!d.ok) return'';   // 시세 시트 접근 불가 시 서버가 JSON 대신 오류 페이지를 돌려주는 경우 포함, 섹션을 숨긴다
+  var r=d.rmt;
+  if(!r){
+    var pb=(d.problems||[])[0]||{};
+    if(pb.status==='noaccess') return'';   // 시세 시트가 아직 공유되지 않은 상태에서는 섹션 자체를 숨긴다(공유되면 자동으로 나타남)
+    var why=pb.status==='noaccess'?'시세 시트에 접근할 수 없습니다(공유 권한 확인 필요).':pb.status==='missing'?'시세 시트에 \'다이아 시세\' 탭이 없습니다.':pb.status==='empty'?'시세 데이터가 아직 없습니다.':pb.status==='bad_header'?'시세 탭의 헤더 형식이 달라 읽지 못했습니다.':'시세를 읽지 못했습니다.';
+    return head+'<p class="text-xs text-gray-500 py-3">'+why+' <a href="javascript:void(0)" onclick="rmtRefresh()" class="underline">다시 확인</a></p>';
+  }
+  var range=window._rmtRange||'90', metric=window._rmtMetric||'pct';
+  var n=r.days.length, from=range==='all'?0:Math.max(0,n-(+range)), days=r.days.slice(from);
+  function sl(o){ return{all:o.all.slice(from),na:o.na.slice(from),asia:o.asia.slice(from)}; }
+  var src=metric==='krw'?sl(r.krw):sl(r.pct);
+  var fmtY=metric==='krw'?function(v){return Math.round(v).toLocaleString('ko-KR')+'원';}:function(v){return v.toFixed(1)+'%';};
+  var lblFmt=range==='all'?function(x){return x.slice(2,4)+'/'+(+x.slice(5,7));}:function(x){return(+x.slice(5,7))+'/'+(+x.slice(8,10));};
+  var series=['all','na','asia'].map(function(k){ return{name:RMT_NAMES[k],color:RMT_COLORS[k],vals:src[k],w:k==='all'?2.4:1.6}; });
+  function seg(group,opts,cur){
+    return'<div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">'+opts.map(function(o){
+      var a=cur===o.v;
+      return'<button class="btn btn-sm" style="border:none;'+(a?'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700':'background:transparent;color:#9ca3af')+'" onclick="'+group+'(\''+o.v+'\')">'+o.l+'</button>';
+    }).join('')+'</div>';
+  }
+  // 카드: 최신값과 7일 전 대비
+  var last=n-1, prev=n-1-7>=0?n-1-7:-1;
+  function chip(cur,pv,unit){
+    if(pv==null||cur==null) return'';
+    var dv=unit==='pp'?cur-pv:(pv?(cur/pv-1)*100:0), up=dv>0.0001, dn=dv<-0.0001;
+    return'<span class="text-[10px] font-semibold" style="color:'+(up?'#dc2626':dn?'#2563eb':'#9ca3af')+'">'+(up?'▲':dn?'▼':'-')+' '+Math.abs(dv).toFixed(1)+(unit==='pp'?'%p':'%')+'</span>';
+  }
+  var cards='<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">'+['all','na','asia'].map(function(k){
+    return'<div class="border rounded-xl p-3"><div class="text-[10px] text-gray-500 mb-1"><span style="display:inline-block;width:8px;height:8px;background:'+RMT_COLORS[k]+';border-radius:2px"></span> '+RMT_NAMES[k]+' 1K당 시세</div>'
+      +'<div class="flex items-baseline gap-2"><span class="text-lg font-bold text-gray-900">'+Math.round(r.krw[k][last]).toLocaleString('ko-KR')+'원</span>'+chip(r.krw[k][last],prev>=0?r.krw[k][prev]:null,'pct')+'</div>'
+      +'<div class="text-[10px] text-gray-400 mt-0.5">$'+(r.usd[k][last]==null?'-':r.usd[k][last].toFixed(2))+' · 상점가 대비 <b class="text-gray-600">'+(r.pct[k][last]==null?'-':r.pct[k][last].toFixed(1))+'%</b> '+chip(r.pct[k][last],prev>=0?r.pct[k][prev]:null,'pp')+'</div></div>';
+  }).join('').replace(/ · /g,', ')+'</div>';
+  var stale=r.sameDays>=7?'<div class="text-[10px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5 mb-2 leading-relaxed">달러 시세가 <b>'+r.sameDays+'일째 같은 값</b>입니다('+esc(diaMd_(r.sameSince))+'부터). 시세 시트의 크롤링이 멈췄거나 형식이 바뀌었을 수 있어, 이 기간 값은 참고용으로만 보세요. 원화 값은 환율 변동만 반영됩니다.</div>':'';
+  var legend='<div class="flex items-center gap-3 flex-wrap text-[10px] text-gray-500 mt-1">'+series.map(function(s){ return'<span class="inline-flex items-center gap-1"><span style="display:inline-block;width:10px;height:3px;background:'+s.color+'"></span>'+esc(s.name)+'</span>'; }).join('')+'</div>';
+  var chart='<div class="border rounded-xl p-3 mb-3"><div class="flex items-center justify-between flex-wrap gap-2 mb-2"><div class="text-xs font-bold text-gray-700">'+(metric==='krw'?'1K당 원화 시세':'인게임 상점가 대비 시세(%)')+'</div><div class="flex items-center gap-2">'
+    +seg('rmtSetMetric',[{v:'pct',l:'상점가 대비'},{v:'krw',l:'원화'}],metric)+seg('rmtSetRange',[{v:'30',l:'30일'},{v:'90',l:'90일'},{v:'all',l:'전체'}],range)+'</div></div>'
+    +rmtLines_(days,series,fmtY,lblFmt)+legend+'</div>';
+  // 최근 14일 표
+  var th='class="p-1.5 text-right font-semibold text-gray-500 whitespace-nowrap"', td='class="p-1.5 text-right whitespace-nowrap"';
+  var rows='';
+  for(var i=n-1;i>=Math.max(0,n-14);i--){
+    rows+='<tr class="border-b border-gray-50"><td class="p-1.5 whitespace-nowrap font-semibold text-gray-700">'+esc(r.days[i])+'</td>'
+      +'<td '+td+'>'+r.usd.all[i].toFixed(2)+'</td><td '+td+'>'+Math.round(r.krw.all[i]).toLocaleString('ko-KR')+'</td><td '+td+'>'+(r.pct.all[i]==null?'-':r.pct.all[i].toFixed(1))+'%</td>'
+      +'<td '+td+'>'+(r.pct.na[i]==null?'-':r.pct.na[i].toFixed(1))+'%</td><td '+td+'>'+(r.pct.asia[i]==null?'-':r.pct.asia[i].toFixed(1))+'%</td><td '+td+'>'+(r.fx[i]==null?'-':Math.round(r.fx[i]).toLocaleString('ko-KR'))+'</td></tr>';
+  }
+  var tbl='<div class="text-[11px] font-bold text-gray-700 mb-1">최근 14일 <span class="font-normal text-gray-400">(최신이 위)</span></div><div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b"><th class="p-1.5 text-left font-semibold text-gray-500">일자</th><th '+th+'>전체 $/1K</th><th '+th+'>전체 원/1K</th><th '+th+'>전체 대비</th><th '+th+'>북미/유럽 대비</th><th '+th+'>아시아 대비</th><th '+th+'>환율</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  var foot='<div class="text-[10px] text-gray-400 mt-2 leading-relaxed">※ 출처: 오딘(글로벌) 다이아시세 시트(해외 RMT 사이트 G2G, Z2U 크롤링), 기준일 '+esc(r.latest)+', '+esc(r.firstDate)+'부터 '+n+'일. 1K당 가격과 상점가 대비는 시트 표기 기준이며 인게임 상점가는 1K당 $'+(r.shop&&r.shop.usd!=null?r.shop.usd.toFixed(2):'-')+'('+(r.shop&&r.shop.krw!=null?Math.round(r.shop.krw).toLocaleString('ko-KR'):'-')+'원)입니다. 판매 사이트 등록 가격의 평균이며 실제 체결가는 확인할 수 없습니다.</div>';
+  return head+cards+stale+chart+tbl+foot;
+}
+function rmtRefresh(){ try{localStorage.removeItem('rmt_cache');}catch(e){} window._rmtCache=null; renderDia(); }
+
+// ── 거래소 (상세지표 탭) — 미러 '거래소', '거래소품목' 탭을 백엔드(?action=exchange)가 일별로 내려주고, 여기서 일·주·월로 접어 그린다 ──
+// 거래금액, 거래수량, 일 중앙단가는 정의서가 없다: 금액은 다이아 단위로 보이나 미확정, 수량은 체결 건수가 아니라 거래된 수량으로 추정, 중앙단가는 서버별 일 중앙단가의 서버 간 중앙값(가중 없음).
+var EX_LINE_COLORS=['#2563eb','#dc2626','#059669','#7c3aed','#ea580c','#0891b2'];
+function exIsPage_(){ return currentPage==='user-dist'&&window._udMetric==='exch'; }
+function exFetch(){
+  if(window._exFetching)return;
+  var cacheKey='ex_cache1',ttlMs=30*60*1000;
+  try{
+    var cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+    if(cached&&cached.ts&&(Date.now()-cached.ts)<ttlMs){ window._exCache=cached.data; if(exIsPage_()) renderExchange(); return; }
+  }catch(e){}
+  window._exFetching=true;
+  fetchWithRetry_(KPI_API_URL+'?action=exchange',1,2,
+    function(tryNo,maxTry){ window._exAttempt=[tryNo,maxTry]; if(exIsPage_()) renderExchange(); },
+    function(d,err){
+      window._exFetching=false; window._exAttempt=null;
+      if(d){
+        window._exCache=d;
+        if(d.ok&&!(d.problems&&d.problems.length)){ try{localStorage.setItem(cacheKey,JSON.stringify({ts:Date.now(),data:d}));}catch(e){} }
+      } else { window._exCache={ok:false,error:err.message}; }
+      if(exIsPage_()) renderExchange();
+    });
+}
+function exRefresh(){ try{localStorage.removeItem('ex_cache1');}catch(e){} window._exCache=null; renderExchange(); }
+function exSetPeriod(p){ window._exPeriod=p; renderExchange(); }
+function exToggleItem(k){ var a=(window._exSel||[]).slice(), i=a.indexOf(k); if(i>=0) a.splice(i,1); else if(a.length<6) a.push(k); window._exSel=a; renderExchange(); }
+function exSetFocus(k){ window._exFocus=k; renderExchange(); }
+function exKey_(it){ return it.code+'|'+it.lv; }
+function exName_(it){ return it.name+(it.lv>0?' +'+it.lv:''); }
+function exPrc_(v){
+  if(v==null) return'-';
+  var a=Math.abs(v);
+  if(a>=100) return Math.round(v).toLocaleString('ko-KR');
+  if(a>=10) return v.toFixed(1);
+  if(a>=1) return v.toFixed(2);
+  return String(parseFloat(v.toFixed(4)));
+}
+function exMed_(a){
+  if(!a.length) return null;
+  var s2=a.slice().sort(function(x,y){return x-y;}), m=s2.length>>1;
+  return s2.length%2?s2[m]:(s2[m-1]+s2[m])/2;
+}
+// 가장 최근 하루가 덜 적재된 날인지 점검: 직전 7일 거래금액 중앙값의 절반 미만이면 의심으로 보고 그날은 계산에서 뺀다.
+function exPrep_(ex){
+  var n=ex.days.length, cut=n, sus=null;
+  if(n>=9){
+    var last=ex.amt[n-1], base=exMed_(ex.amt.slice(n-8,n-1));
+    if(base>0&&last<base*0.5){ cut=n-1; sus={day:ex.days[n-1],amt:last,base:base}; }
+  }
+  return {n:cut,sus:sus};
+}
+// 일: 최근 30일 / 주: 최신 날짜에서 7일씩 거슬러 최근 12개(7일이 안 되는 앞부분은 버림) / 월: 달력 월(진행 중이거나 1일부터가 아니면 partial)
+function exPeriods_(ex,period,n){
+  var out=[],i,e;
+  function mk(label,idxs,partial){
+    var o={label:label,from:ex.days[idxs[0]],to:ex.days[idxs[idxs.length-1]],days:idxs.length,partial:!!partial,idxs:idxs,amt:0,qty:0,kinds:0};
+    idxs.forEach(function(j){ o.amt+=ex.amt[j]||0; o.qty+=ex.qty[j]||0; o.kinds+=ex.kinds[j]||0; });
+    o.kinds/=idxs.length||1;
+    return o;
+  }
+  if(period==='day'){
+    for(i=Math.max(0,n-30);i<n;i++) out.push(mk(diaMd_(ex.days[i]),[i],false));
+  } else if(period==='week'){
+    for(e=n;e-7>=0&&out.length<12;e-=7){ var ix=[]; for(i=e-7;i<e;i++) ix.push(i); out.unshift(mk(diaMd_(ex.days[e-7])+'~'+diaMd_(ex.days[e-1]),ix,false)); }
+    if(!out.length){ var all=[]; for(i=0;i<n;i++) all.push(i); out.push(mk(diaMd_(ex.days[0])+'~'+diaMd_(ex.days[n-1]),all,true)); }
+  } else {
+    var by={},order=[];
+    for(i=0;i<n;i++){ var ym=ex.days[i].slice(0,7); if(!by[ym]){ by[ym]=[]; order.push(ym); } by[ym].push(i); }
+    order.forEach(function(ym2){
+      var p=ym2.split('-'), dim=new Date(+p[0],+p[1],0).getDate(), ids=by[ym2];
+      out.push(mk((+p[1])+'월',ids,ids.length<dim));
+    });
+    out=out.slice(-12);
+  }
+  return out;
+}
+// 품목 하나의 한 기간 값: 시세=그 기간 일 중앙단가의 중앙값, 거래금액, 거래수량은 합계, td=거래가 있던 일수
+function exItemPeriod_(it,idxs){
+  var pr=[],amt=0,qty=0,td=0;
+  idxs.forEach(function(i){ amt+=it.amt[i]||0; qty+=it.qty[i]||0; if(it.prc[i]!=null&&(it.amt[i]||0)>0) pr.push(it.prc[i]); if((it.amt[i]||0)>0) td++; });
+  return {prc:exMed_(pr),amt:amt,qty:qty,td:td};
+}
+// 일 중앙단가가 하루 만에 2배 이상 바뀐 날이 5일 이상이면 "변동 큼"으로 본다(서버별 단가 편차 때문에 중앙값이 튀는 품목: 소급 데이터 101일 기준 Armor Boonstone 36일, 나머지 변동 큰 품목 8~10일, 그 외 품목은 0~2일)
+function exUnstable_(it,n){
+  var j=0,last=null;
+  for(var i=0;i<n;i++){
+    var v=it.prc[i];
+    if(v!=null&&v>0&&(it.amt[i]||0)>0){ if(last!=null&&Math.max(v,last)/Math.min(v,last)>=2) j++; last=v; }
+  }
+  return j>=5;
+}
+function exBars_(title,labels,vals,color,fmt){
+  var n=labels.length; if(!n) return'';
+  var hi=Math.max.apply(null,vals)*1.1||1;
+  var W=Math.max(320,n*26),H=112,B=16,pad=4,gw=(W-pad*2)/n,bw=Math.max(4,gw*0.6),every=Math.ceil(n/8),s2='';
+  for(var i=0;i<n;i++){
+    var x=pad+gw*i+(gw-bw)/2, h=(H-B-6)*vals[i]/hi;
+    s2+='<rect x="'+x.toFixed(1)+'" y="'+(H-B-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+color+'" rx="1"><title>'+esc(labels[i])+' '+esc(fmt(vals[i]))+'</title></rect>';
+    if((n-1-i)%every===0) s2+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" font-size="8" text-anchor="middle" fill="#9ca3af">'+esc(labels[i])+'</text>';
+  }
+  return'<div class="border rounded-xl p-3"><div class="text-xs font-bold text-gray-700 mb-2">'+esc(title)+'</div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block"><line x1="0" y1="'+(H-B)+'" x2="'+W+'" y2="'+(H-B)+'" stroke="#e5e7eb" stroke-width="1"/>'+s2+'</svg>'
+    +'<div class="text-[10px] text-gray-500 mt-1.5">'+esc(labels[n-1])+' <b class="text-gray-700">'+esc(fmt(vals[n-1]))+'</b></div></div>';
+}
+function exSeg_(group,opts,cur){
+  return'<div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">'+opts.map(function(o){
+    var a=cur===o.v;
+    return'<button class="btn btn-sm" style="border:none;'+(a?'background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700':'background:transparent;color:#9ca3af')+'" onclick="'+group+'(\''+o.v+'\')">'+o.l+'</button>';
+  }).join('')+'</div>';
+}
+function renderExchange(){
+  var wrap=document.getElementById('ex-wrap');
+  if(!wrap) return;
+  if(!window._exCache){
+    var at=window._exAttempt?' (재시도 '+window._exAttempt[0]+'/'+window._exAttempt[1]+')':'';
+    wrap.innerHTML='<p class="text-xs text-gray-400 text-center py-10"><i class="ti ti-loader-2 animate-spin"></i> 거래소 데이터 불러오는 중'+at+'...</p>';
+    exFetch(); return;
+  }
+  var d=window._exCache;
+  if(!d.ok){
+    wrap.innerHTML='<div class="text-center py-10"><i class="ti ti-alert-triangle text-amber-500" style="font-size:28px"></i>'
+      +'<p class="text-xs text-gray-500 mt-2">불러오지 못했습니다'+(d.error?' ('+esc(d.error)+')':'')+'</p>'
+      +'<button class="btn btn-sm btn-primary mt-3" onclick="exRefresh()"><i class="ti ti-refresh"></i> 다시 시도</button></div>';
+    return;
+  }
+  var ex=d.exchange;
+  if(!ex){
+    var pb=(d.problems||[])[0]||{};
+    var why=pb.status==='missing'?'미러 시트에 \'거래소\' 탭이 아직 없습니다.':pb.status==='empty'?'\'거래소\' 탭에 아직 데이터 행이 없습니다.':pb.status==='bad_header'?'\'거래소\' 탭에서 필요한 열을 찾지 못했습니다'+(pb.headers?' (현재 헤더: '+esc(pb.headers.join(' | '))+')':'')+'.':'';
+    wrap.innerHTML='<div class="text-center py-10"><i class="ti ti-database-off text-gray-300" style="font-size:30px"></i>'
+      +'<p class="text-sm font-bold text-gray-700 mt-2">거래소 데이터가 아직 쌓이지 않았습니다</p>'
+      +'<p class="text-xs text-gray-500 mt-1">'+why+'</p>'
+      +'<p class="text-[11px] text-gray-400 mt-3 leading-relaxed">쿼리 결과 CSV가 원본 시트로 올라가고, 미러 시트의 <b>\'거래소\', \'거래소품목\'</b> 탭에 복사되면 표시됩니다.<br>필요한 열: <b>일자, 거래금액, 거래수량, 거래 아이템 종류</b> (품목 탭은 아이템 코드, 아이템 이름, 강화레벨, 거래금액, 거래수량, 일 중앙단가)</p>'
+      +'<button class="btn btn-sm mt-3" onclick="exRefresh()"><i class="ti ti-refresh"></i> 다시 확인</button></div>';
+    return;
+  }
+  var pp=exPrep_(ex), n=pp.n;
+  var per=window._exPeriod||'week';
+  var rows=exPeriods_(ex,per,n);
+  if(!rows.length){ wrap.innerHTML='<p class="text-xs text-gray-400 text-center py-10">표시할 데이터가 없습니다.</p>'; return; }
+  var perName={day:'일별(최근 30일)',week:'주간(7일 단위)',month:'월간'}[per];
+  var controls='<div class="flex items-center justify-between flex-wrap gap-2 mb-3">'
+    +'<div class="text-[11px] text-gray-500">기준일 <b class="text-gray-700">'+esc(ex.days[n-1])+'</b> ('+esc(ex.firstDate)+'부터 '+n+'일) — '+perName+'</div>'
+    +'<div class="flex items-center gap-2 flex-wrap">'+exSeg_('exSetPeriod',[{v:'day',l:'일'},{v:'week',l:'주'},{v:'month',l:'월'}],per)+'</div></div>';
+
+  // 가장 최근에 끝난 기간 vs 그 직전 기간 (진행 중이거나 부족한 기간은 카드 비교에서 제외)
+  var ci=rows.length-1; if(rows[ci].partial&&ci>0) ci--;
+  var cur=rows[ci], prev=ci>0?rows[ci-1]:null;
+  var notes='';
+  if(pp.sus) notes+='<div class="text-[10px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5 mb-2 leading-relaxed">※ 최신일 '+esc(diaMd_(pp.sus.day))+'의 거래금액('+diaFmt_(pp.sus.amt)+')이 직전 7일 중앙값('+diaFmt_(pp.sus.base)+')의 절반 미만이라 <b>덜 적재된 날로 보고 계산에서 뺐습니다</b>. 다음 갱신에서 값이 채워지면 자동으로 포함됩니다.</div>';
+  if(rows[rows.length-1].partial&&rows.length>1) notes+='<div class="text-[10px] text-amber-600 font-bold mb-1">※ 마지막 '+(per==='month'?'달':'기간')+'('+esc(rows[rows.length-1].label)+')은 아직 진행 중이라 카드 비교에서 제외했습니다(차트와 표에는 포함, 시세는 있는 날 기준)</div>';
+  if(rows.length===1) notes+='<div class="text-[10px] text-gray-500 bg-gray-50 border rounded-lg px-2 py-1.5 mb-2">데이터가 '+n+'일치만 쌓여 있어 추이와 직전 대비는 아직 표시되지 않습니다. 소급 데이터(2026-09-01부터)가 미러 시트에 들어오면 채워집니다.</div>';
+  function card(name,val,pv,sub,fmt){
+    return'<div class="border rounded-xl p-3"><div class="text-[10px] text-gray-500 mb-1">'+name+'</div>'
+      +'<div class="flex items-baseline gap-2"><span class="text-lg font-bold text-gray-900">'+fmt(val)+'</span>'+(prev?ocChip_(val,pv):'')+'</div>'
+      +'<div class="text-[10px] text-gray-400 mt-0.5">'+sub+'</div></div>';
+  }
+  var cards='<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-1">'
+    +card('거래금액',cur.amt,prev&&prev.amt,'일평균 '+diaFmt_(cur.amt/(cur.days||1)),diaFmt_)
+    +card('거래수량',cur.qty,prev&&prev.qty,'일평균 '+diaFmt_(cur.qty/(cur.days||1)),diaFmt_)
+    +(ex.hasKinds?card('거래된 아이템 종류(일평균)',cur.kinds,prev&&prev.kinds,'하루 기준 서로 다른 아이템 수',function(v){return Math.round(v).toLocaleString('ko-KR')+'종';}):'')+'</div>'
+    +'<div class="text-[10px] text-gray-400 mb-3">'+esc(cur.label)+' ('+esc(cur.from)+' ~ '+esc(cur.to)+', '+cur.days+'일)'+(prev?' vs 직전 '+esc(prev.label):'')+'</div>';
+  var labels=rows.map(function(r){return r.label+(r.partial?'*':'');});
+  var charts='<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">'
+    +exBars_('거래금액',labels,rows.map(function(r){return r.amt;}),'#f59e0b',diaFmt_)
+    +exBars_('거래수량',labels,rows.map(function(r){return r.qty;}),'#fbbf24',diaFmt_)+'</div>';
+
+  // ── 품목 시세 ──
+  var itemsHtml='';
+  var items=ex.items||[];
+  if(!items.length){
+    var pbi=(d.problems||[]).filter(function(x){return x.tab==='거래소품목';})[0]||{};
+    itemsHtml='<div class="mt-6 mb-2 flex items-center gap-2"><i class="ti ti-chart-line" style="color:#f59e0b"></i><span class="text-sm font-bold text-gray-800">품목 시세</span></div>'
+      +'<p class="text-xs text-gray-500 py-3">품목별 데이터가 아직 없습니다'+(pbi.status==='missing'?'(미러 시트에 \'거래소품목\' 탭이 없습니다)':pbi.status==='bad_header'?'(\'거래소품목\' 탭의 열 이름을 읽지 못했습니다)':'')+'.</p>';
+  } else {
+    var byKey={}; items.forEach(function(it){ byKey[exKey_(it)]=it; });
+    var sel=(window._exSel||[]).filter(function(k){return byKey[k];});
+    var unst={}; items.forEach(function(it){ unst[exKey_(it)]=exUnstable_(it,n); });
+    var stable=items.filter(function(it){return !unst[exKey_(it)];});
+    if(!window._exSel){ sel=(stable.length?stable:items).slice(0,4).map(exKey_); window._exSel=sel; }
+    var focusK=window._exFocus&&byKey[window._exFocus]?window._exFocus:exKey_((stable.length?stable:items)[0]);
+    var focus=byKey[focusK];
+    // 지수: 선택 품목의 시세를 표시 구간 첫 값 = 100으로 맞춘다(단가 크기가 달라 원값으로는 한 차트에 못 그린다)
+    var chips='<div class="flex gap-1.5 flex-wrap mb-2">'+items.map(function(it){
+      var k=exKey_(it), si=sel.indexOf(k), on=si>=0, col=on?EX_LINE_COLORS[si%EX_LINE_COLORS.length]:'#9ca3af';
+      return'<button class="btn btn-sm" style="'+(on?'border-color:'+col+';color:'+col+';font-weight:700;background:#fff':'color:#6b7280')+'" onclick="exToggleItem(\''+k+'\')">'+(on?'<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+col+'"></span> ':'')+esc(exName_(it))+(unst[exKey_(it)]?' <span style="font-size:9px;color:#d97706">변동 큼</span>':'')+'</button>';
+    }).join('')+'</div>';
+    var idxSeries=sel.map(function(k,si){
+      var it=byKey[k], base=null;
+      var vals=rows.map(function(r){ var v=exItemPeriod_(it,r.idxs).prc; return v; });
+      for(var q=0;q<vals.length;q++){ if(vals[q]!=null&&vals[q]>0){ base=vals[q]; break; } }
+      return {name:exName_(it),color:EX_LINE_COLORS[si%EX_LINE_COLORS.length],vals:vals.map(function(v){return base&&v!=null?v/base*100:null;}),w:2};
+    });
+    var idxChart=rows.length>=2&&idxSeries.length
+      ?rmtLines_(labels,idxSeries,function(v){return v.toFixed(0);},function(x){return x;})
+      :'<p class="text-xs text-gray-400 py-6 text-center">'+(rows.length<2?'기간이 2개 이상 쌓이면 표시됩니다.':'품목을 선택해 주세요.')+'</p>';
+    var idxLegend='<div class="flex items-center gap-3 flex-wrap text-[10px] text-gray-500 mt-1">'+idxSeries.map(function(se){ var last=null; se.vals.forEach(function(v){ if(v!=null) last=v; }); return'<span class="inline-flex items-center gap-1"><span style="display:inline-block;width:10px;height:3px;background:'+se.color+'"></span>'+esc(se.name)+(last!=null?' <b class="text-gray-700">'+last.toFixed(0)+'</b>':'')+'</span>'; }).join('')+'</div>';
+    var secIdx='<div class="border rounded-xl p-3 mb-3"><div class="text-xs font-bold text-gray-700 mb-1">품목 시세 지수 <span class="font-normal text-gray-400">(표시 구간의 첫 시세 = 100, 최대 6개 선택)</span></div>'+chips+idxChart+idxLegend+'</div>';
+
+    // 품목 상세: 시세 선과 거래수량 막대
+    var fps=rows.map(function(r){ return exItemPeriod_(focus,r.idxs); });
+    var focusOpts=items.map(function(it){ var k=exKey_(it); return'<option value="'+esc(k)+'"'+(k===focusK?' selected':'')+'>'+esc(exName_(it))+'</option>'; }).join('');
+    var prcChart=rows.length>=2
+      ?rmtLines_(labels,[{name:exName_(focus),color:'#f59e0b',vals:fps.map(function(x){return x.prc;}),w:2.2}],exPrc_,function(x){return x;})
+      :'<p class="text-xs text-gray-400 py-6 text-center">기간이 2개 이상 쌓이면 표시됩니다.</p>';
+    var secFocus='<div class="border rounded-xl p-3 mb-3"><div class="flex items-center justify-between flex-wrap gap-2 mb-2"><div class="text-xs font-bold text-gray-700">품목 상세 시세 (일 중앙단가의 기간 중앙값)</div>'
+      +'<select class="!w-auto !py-1 !px-2 text-[11px]" onchange="exSetFocus(this.value)">'+focusOpts+'</select></div>'
+      +prcChart+'<div class="mt-2">'+exBars_('거래수량 ('+exName_(focus)+')',labels,fps.map(function(x){return x.qty;}),'#fbbf24',diaFmt_)+'</div></div>';
+
+    // 품목 표: 카드 기준 기간(cur)과 직전 기간(prev) 비교
+    var th='class="p-1.5 text-right font-semibold text-gray-500 whitespace-nowrap"', td='class="p-1.5 text-right whitespace-nowrap"';
+    var tr=items.map(function(it){ return{it:it,c:exItemPeriod_(it,cur.idxs),p:prev?exItemPeriod_(it,prev.idxs):null}; })
+      .sort(function(a,b){return b.c.amt-a.c.amt;});
+    var tbl='<div class="text-[11px] font-bold text-gray-700 mb-1">품목별 비교 <span class="font-normal text-gray-400">('+esc(cur.label)+(prev?' vs '+esc(prev.label):'')+', 거래금액순)</span></div>'
+      +'<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b"><th class="p-1.5 text-left font-semibold text-gray-500">품목</th><th '+th+'>시세</th><th '+th+'>직전 대비</th><th '+th+'>거래금액</th><th '+th+'>거래수량</th><th '+th+'>거래일수</th></tr></thead><tbody>'
+      +tr.map(function(x){
+        var few=x.c.td>0&&x.c.td<cur.days/2;
+        return'<tr class="border-b border-gray-50"><td class="p-1.5 whitespace-nowrap font-semibold text-gray-700">'+esc(exName_(x.it))+'</td>'
+          +'<td '+td+'>'+exPrc_(x.c.prc)+'</td><td '+td+'>'+(unst[exKey_(x.it)]?'<span class="text-[10px] font-bold text-amber-600">변동 큼</span>':(x.p?ocChip_(x.c.prc,x.p.prc):''))+'</td>'
+          +'<td '+td+'>'+Math.round(x.c.amt).toLocaleString('ko-KR')+'</td><td '+td+'>'+Math.round(x.c.qty).toLocaleString('ko-KR')+'</td>'
+          +'<td '+td+'>'+x.c.td+'/'+cur.days+(few?' <span class="text-[9px] text-amber-600">거래 적음</span>':'')+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+    itemsHtml='<div class="mt-6 mb-2 flex items-center gap-2"><i class="ti ti-chart-line" style="color:#f59e0b"></i><span class="text-sm font-bold text-gray-800">품목 시세</span><span class="text-[10px] text-gray-400">거래금액 상위 '+items.length+'개 품목(강화 레벨 0)</span></div>'
+      +secIdx+secFocus+tbl;
+  }
+  var foot='<div class="text-[10px] text-gray-400 mt-3 leading-relaxed">※ 출처: 거래소 로그 집계 표(SG_GAME_EXCHANGE_SD01, 게임 K-1139316), 서버 전체 합산입니다. 거래금액의 단위와 거래수량의 정의는 정의서가 없어 확정하지 못했습니다. 다이아 로그의 거래소 판매 대금과 주 단위로 0~2% 차이로 맞아 다이아 단위로 보이며, 거래수량은 체결 건수가 아니라 거래된 수량으로 추정합니다. 시세는 서버별 일 중앙단가의 서버 간 중앙값(서버 가중 없음)이라, 서버마다 가격이 크게 다른 품목(예: Armor Boonstone)은 값이 크게 튈 수 있습니다. 거래가 없던 날은 시세에서 제외하고, 거래일수가 기간의 절반 미만이면 "거래 적음"으로 표시합니다. 일 중앙단가가 하루 만에 2배 이상 바뀐 날이 5일 이상인 품목은 "변동 큼"으로 표시하고, 기본 선택과 직전 대비에서 뺍니다(서버별 단가 편차 때문으로 보이나 원인은 확인하지 못했습니다). 품목은 2026-09-01부터 2026-12-10까지 거래금액 상위 20개로 고정했습니다.</div>';
+  wrap.innerHTML=controls+notes+cards+charts+itemsHtml+foot;
 }
 
 // ── OS별 · 국가별 (유저 분포 탭) — 통합 시트의 'OS로우'/'국가로우' 탭을 백엔드(os_country)가 집계해 준다 ──
