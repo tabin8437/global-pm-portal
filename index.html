@@ -296,6 +296,9 @@ var REGION_LABEL={global:'🌐 글로벌',tw:'🇹🇼 대만',jp:'🇯🇵 일�
 // 배포 준비할 때마다 맨 위에 새 버전을 추가한다(최신이 위) — 버전이 바뀌면
 // 로그인 직후 자동으로 패치노트 팝업이 한 번 뜬다.
 var PATCH_NOTES=[
+  { version: '2026.12.21', date: '2026-12-21', items: [
+    '상세지표 > 거래소: 거래금액, 거래수량 차트 아래에 최신 값을 줄임표기 없이 표시하고 직전 기간 대비 증감률 추가(막대 12개 이하는 막대 위에 값 표시), 품목별 비교 표에 "수량 직전 대비" 열 추가'
+  ]},
   { version: '2026.12.14', date: '2026-12-14', items: [
     '전월 월간보고 지표: 시트 월별 표의 전월 행에 MAU만 입력해도 MAU가 표시되고, 비어 있는 나머지 칸은 일별 데이터로 자동 계산합니다("계산" 표시)'
   ]},
@@ -3634,11 +3637,13 @@ function exBars_(title,labels,vals,color,fmt){
   for(var i=0;i<n;i++){
     var x=pad+gw*i+(gw-bw)/2, h=(H-B-6)*vals[i]/hi;
     s2+='<rect x="'+x.toFixed(1)+'" y="'+(H-B-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+color+'" rx="1"><title>'+esc(labels[i])+' '+esc(fmt(vals[i]))+'</title></rect>';
+    if(n<=12&&vals[i]>0) s2+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-B-h-2).toFixed(1)+'" font-size="8" text-anchor="middle" fill="#6b7280">'+esc(fmt(vals[i]))+'</text>';
     if((n-1-i)%every===0) s2+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" font-size="8" text-anchor="middle" fill="#9ca3af">'+esc(labels[i])+'</text>';
   }
   return'<div class="border rounded-xl p-3"><div class="text-xs font-bold text-gray-700 mb-2">'+esc(title)+'</div>'
     +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block"><line x1="0" y1="'+(H-B)+'" x2="'+W+'" y2="'+(H-B)+'" stroke="#e5e7eb" stroke-width="1"/>'+s2+'</svg>'
-    +'<div class="text-[10px] text-gray-500 mt-1.5">'+esc(labels[n-1])+' <b class="text-gray-700">'+esc(fmt(vals[n-1]))+'</b></div></div>';
+    +'<div class="text-[10px] text-gray-500 mt-1.5">'+esc(labels[n-1])+' <b class="text-gray-700">'+ocInt_(vals[n-1])+'</b>'
+    +((n>1&&!/\*$/.test(labels[n-1]))?' '+ocChip_(vals[n-1],vals[n-2])+' <span class="text-gray-400">vs '+esc(labels[n-2])+' '+ocInt_(vals[n-2])+'</span>':'')+'</div></div>';
 }
 function exSeg_(group,opts,cur){
   return'<div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">'+opts.map(function(o){
@@ -3750,12 +3755,12 @@ function renderExchange(){
     var tr=items.map(function(it){ return{it:it,c:exItemPeriod_(it,cur.idxs),p:prev?exItemPeriod_(it,prev.idxs):null}; })
       .sort(function(a,b){return b.c.amt-a.c.amt;});
     var tbl='<div class="text-[11px] font-bold text-gray-700 mb-1">품목별 비교 <span class="font-normal text-gray-400">('+esc(cur.label)+(prev?' vs '+esc(prev.label):'')+', 거래금액순)</span></div>'
-      +'<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b"><th class="p-1.5 text-left font-semibold text-gray-500">품목</th><th '+th+'>시세</th><th '+th+'>직전 대비</th><th '+th+'>거래금액</th><th '+th+'>거래수량</th><th '+th+'>거래일수</th></tr></thead><tbody>'
+      +'<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b"><th class="p-1.5 text-left font-semibold text-gray-500">품목</th><th '+th+'>시세</th><th '+th+'>시세 직전 대비</th><th '+th+'>거래금액</th><th '+th+'>거래수량</th><th '+th+'>수량 직전 대비</th><th '+th+'>거래일수</th></tr></thead><tbody>'
       +tr.map(function(x){
         var few=x.c.td>0&&x.c.td<cur.days/2;
         return'<tr class="border-b border-gray-50"><td class="p-1.5 whitespace-nowrap font-semibold text-gray-700">'+esc(exName_(x.it))+'</td>'
           +'<td '+td+'>'+exPrc_(x.c.prc)+'</td><td '+td+'>'+(unst[exKey_(x.it)]?'<span class="text-[10px] font-bold text-amber-600">변동 큼</span>':(x.p?ocChip_(x.c.prc,x.p.prc):''))+'</td>'
-          +'<td '+td+'>'+Math.round(x.c.amt).toLocaleString('ko-KR')+'</td><td '+td+'>'+Math.round(x.c.qty).toLocaleString('ko-KR')+'</td>'
+          +'<td '+td+'>'+Math.round(x.c.amt).toLocaleString('ko-KR')+'</td><td '+td+'>'+Math.round(x.c.qty).toLocaleString('ko-KR')+'</td><td '+td+'>'+(x.p?ocChip_(x.c.qty,x.p.qty):'')+'</td>'
           +'<td '+td+'>'+x.c.td+'/'+cur.days+(few?' <span class="text-[9px] text-amber-600">거래 적음</span>':'')+'</td></tr>';
       }).join('')+'</tbody></table></div>';
     itemsHtml='<div class="mt-6 mb-2 flex items-center gap-2"><i class="ti ti-chart-line" style="color:#f59e0b"></i><span class="text-sm font-bold text-gray-800">품목 시세</span><span class="text-[10px] text-gray-400">거래금액 상위 '+items.length+'개 품목(강화 레벨 0)</span></div>'
