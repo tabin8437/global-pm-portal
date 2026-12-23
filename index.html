@@ -297,7 +297,7 @@ var REGION_LABEL={global:'🌐 글로벌',tw:'🇹🇼 대만',jp:'🇯🇵 일�
 // 로그인 직후 자동으로 패치노트 팝업이 한 번 뜬다.
 var PATCH_NOTES=[
   { version: '2026.12.22', date: '2026-12-22', items: [
-    '상세지표 > 다이아 > 블랙다이아 시세: 원본 값이 갱신되지 않는 구간을 그래프에 "원본 갱신 안 됨" 음영으로 표시하고, 미세한 흔들림이 있어도 정체 경고가 나오도록 수정'
+    '상세지표 > 다이아 > 블랙다이아 시세: 날짜는 쌓이지만 값이 그대로인 구간을 그래프에 "값 변동 없음" 음영으로 표시하고, 미세한 흔들림이 있어도 정체 경고가 나오도록 수정'
   ]},
   { version: '2026.12.21', date: '2026-12-21', items: [
     '상세지표 > 거래소: 거래금액, 거래수량 차트 아래에 최신 값을 줄임표기 없이 표시하고 직전 기간 대비 증감률 추가(막대 12개 이하는 막대 위에 값 표시), 품목별 비교 표에 "수량 직전 대비" 열 추가'
@@ -3475,8 +3475,8 @@ function rmtLines_(days,series,fmtY,labelFmt,shadeFrom){
   var g='';
   for(var t=0;t<=3;t++){ var yv=lo+(hi-lo)*t/3, yy=Y(yv); g+='<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'" stroke="#f3f4f6" stroke-width="1"/><text x="'+(L-4)+'" y="'+(yy+3).toFixed(1)+'" font-size="9" text-anchor="end" fill="#9ca3af">'+esc(fmtY(yv))+'</text>'; }
   var ticks=5; for(var k=0;k<ticks;k++){ var i=Math.round((n-1)*k/(ticks-1)); g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-5)+'" font-size="9" text-anchor="'+(k===0?'start':k===ticks-1?'end':'middle')+'" fill="#9ca3af">'+esc(labelFmt(days[i]))+'</text>'; }
-  // shadeFrom부터 끝까지는 원본 값이 갱신되지 않은 구간으로 표시
-  if(shadeFrom!=null&&shadeFrom<n-1){ var sx=X(Math.max(0,shadeFrom)); g+='<rect x="'+sx.toFixed(1)+'" y="'+T+'" width="'+(W-R-sx).toFixed(1)+'" height="'+(H-T-B)+'" fill="#f59e0b" fill-opacity="0.10"/><text x="'+(sx+4).toFixed(1)+'" y="'+(H-B-5)+'" font-size="9" fill="#b45309">원본 갱신 안 됨</text>'; }
+  // shadeFrom부터 끝까지는 값이 그대로인 구간으로 표시(행은 매일 추가되므로 '갱신 안 됨'이라고 쓰지 않는다)
+  if(shadeFrom!=null&&shadeFrom<n-1){ var sx=X(Math.max(0,shadeFrom)); g+='<rect x="'+sx.toFixed(1)+'" y="'+T+'" width="'+(W-R-sx).toFixed(1)+'" height="'+(H-T-B)+'" fill="#f59e0b" fill-opacity="0.10"/><text x="'+(W-R-2)+'" y="'+(H-B-5)+'" font-size="9" text-anchor="end" fill="#b45309">값 변동 없음</text>'; }
   series.forEach(function(s){
     var d='',pen=false;
     s.vals.forEach(function(v,i){ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1); pen=true; });
